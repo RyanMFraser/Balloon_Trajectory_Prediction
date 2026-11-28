@@ -8,5 +8,8 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = ["numpy", "pandas", "xarray", "netCDF4", "h5netcdf"]
 
+[project.optional-dependencies]
+unet = ["torch", "zarr>=3", "matplotlib"]      # the U-Net wind model, docs/unet.md
+
 [tool.setuptools.packages.find]
 where = ["src"]

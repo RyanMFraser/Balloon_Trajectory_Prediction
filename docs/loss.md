@@ -14,3 +14,8 @@ There are a few regularizers that would likely be good to add to our loss as wel
 The second is hour weighting. Strictly speaking this is a weighting of the loss rather than a regularizer: each output hour contributes to the loss by a different amount. For example, if we really care about the later times like t = 4, 5, 6 being correct, we can have these count triple in the loss compared to the earlier times.
 
 A third is a gradient term: add an MSE on the spatial differences of u and v, which penalizes the model for blurring sharp features like jet edges.
+
+# What the U-Net wind model uses
+
+`docs/unet.md`: MSE in which each level's error is divided by the baseline's RMSE at that level. Against plain
+MSE this lowered the test error of an earlier single-window model from 4.08 to 3.97 m/s. No regularizers.

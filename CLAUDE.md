@@ -226,6 +226,8 @@ loss is a parameter so it can change later). It is in `src/balloon/baselines.py`
     `notebooks/data_pipeline.ipynb` runs and explains it (issue #1).
   - `baselines.py`: the one baseline (`linear_interpolation`). `metrics.py`: `evaluate(prediction, truth, loss)` returns per
     (hour, var, level) scores. `runs.py`: local run records in `runs/<name>/` (gitignored).
+  - `unet/`: the trained U-Net wind model (design, results and how to run in `docs/unet.md`). It reads its own
+    multi-year zarr stores, not `data.py`, and is scored on the team's windows by `scripts/evaluate_unet.py`.
   - Results and reproduction steps are in `docs/baselines.md`. **Target levels: 30, 50, 70, 100, 125, 150, 175 hPa.**
 - Python. Use `xarray` + `netCDF4`/`h5netcdf` to read data and PyTorch for models. Open the large files lazily and
   index with `.sel(...)`.

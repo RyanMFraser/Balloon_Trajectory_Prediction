@@ -24,3 +24,8 @@ Only 50, 100 and 150 hPa are FCN3 levels. The model has to fill in 30, 70, 125 a
 All together we will have 6 * 7 * 2 = 84 outputs per gridpoint. Depending on the architecture we try, these could come one at a time or be output all together.
 
 NOTE: We can also output an ensemble, getting one prediction per FCN3 input, and skip averaging them to begin with. we can then average our outputs rather than the inputs.
+
+# U-Net wind model
+
+The trained model in `docs/unet.md` keeps the outputs above (hours 1–6, 7 levels, u and v) but uses different
+inputs: the whole field rather than patches, each FCN3 member separately, and 35 channels.
