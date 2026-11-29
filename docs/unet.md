@@ -8,30 +8,31 @@ does not provide. In the first window of a forecast they come from ERA5; in late
 model's own prediction from the previous window. These levels hold most of the baseline's error
 (`docs/baselines.md`).
 
-It differs from the framing (`docs/inputs_outputs.md`) in three ways:
+It differs from the framing (`docs/inputs_outputs.md`) in four ways:
 
 - **Whole field, not patches.** The network is convolutional and runs on the full 201 × 241 region.
 - **Each FCN3 member separately.** The 4 outputs are averaged, not the 4 inputs.
 - **All 8 windows of a run, not only the first.** Windows 2–8 start from an FCN3 state.
+- **One more output level.** 200 hPa is predicted next to the 7 target levels; the team scores leave it out.
 
 ## Levels
 
 | Set | Levels (hPa) |
 |---|---|
-| Output levels (the team's target levels) | 30, 50, 70, 100, 125, 150, 175 |
-| FCN3 levels read | 50, 100, 150, 200 |
-| Extra levels (output, not in FCN3) | 30, 70, 125, 175 |
+| Output levels | 30, 50, 70, 100, 125, 150, 175, 200 |
+| FCN3 levels (subset of the above) | 50, 100, 150, 200 |
+| Extra levels (not in FCN3) | 30, 70, 125, 175 |
 
-200 hPa is an input only: it brackets 175 hPa from below.
+The team's 7 target levels are 30–175 hPa; 200 hPa is predicted as well.
 
 ## Input
 
 | At | Variable | Levels | Source |
 |---|---|---|---|
-| t = 0 | u, v | 50, 100, 150, 200 | ERA5 in window 1 (FCN3 lead 0 is ERA5); FCN3 in later windows |
+| t = 0 | u, v | FCN3 levels | ERA5 in window 1 (FCN3 lead 0 is ERA5); FCN3 in later windows |
 | t = 0 | u, v | extra levels | ERA5 in window 1; the model's hour-6 output of the previous window in later windows |
-| t = 0 | temperature | 50, 100, 150, 200 | same source as u, v at those levels |
-| t = 6 | u, v, temperature | 50, 100, 150, 200 | FCN3 |
+| t = 0 | temperature | FCN3 levels | same source as u, v at the FCN3 levels |
+| t = 6 | u, v, temperature | FCN3 levels | FCN3 |
 | — | hour of day | — | sin and cos of the start hour (UTC), constant over the map |
 | — | forecast lead | — | lead of t = 0 in hours / 48, constant over the map |
 
@@ -46,10 +47,10 @@ should be trusted less.
 | Item | Value |
 |---|---|
 | Times | t = 1, 2, 3, 4, 5, 6 h |
-| Levels (hPa) | 30, 50, 70, 100, 125, 150, 175 |
+| Levels (hPa) | 30, 50, 70, 100, 125, 150, 175, 200 |
 | Variables | u, v |
 
-    6 times × 7 levels × 2 variables = 84 channels
+    6 times × 8 levels × 2 variables = 96 channels
 
 The hour-6 output at 30, 70, 125 and 175 hPa becomes the t = 0 input of the next window.
 
@@ -57,7 +58,7 @@ The hour-6 output at 30, 70, 125 and 175 hPa becomes the t = 0 input of the next
 
 u and v, linear in time between t = 0 and t = 6. The t = 6 endpoint is:
 
-- **50, 100, 150 hPa:** the FCN3 value.
+- **FCN3 levels:** the FCN3 value.
 - **Extra levels:** the t = 0 value plus FCN3's 6-hour change, interpolated in log-pressure from the
   FCN3 levels (the 50 hPa change is used unchanged at 30 hPa; 175 hPa lies between 150 and 200).
 
@@ -95,51 +96,55 @@ same way, feeding its own hour-6 value forward.
 
 Trained once (`runs/unet`, script `scripts/train_unet.sh`): stage 1 for 6,000 steps, then stage 2 with roll-outs
 of 2, 4 and 8 windows for 1,500 steps each. 2021 test year, 726 FCN3 runs rolled out over 48 h.
-Vector RMSE in m/s, mean of the 4 members, all 7 levels.
+Vector RMSE in m/s, mean of the 4 members, all 8 levels.
 
 | Window | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | All |
 |---|---|---|---|---|---|---|---|---|---|
-| Baseline | 2.95 | 4.84 | 5.44 | 5.58 | 5.89 | 6.32 | 6.48 | 6.48 | 5.61 |
-| Model after stage 1 | 1.62 | 2.65 | 3.19 | 3.57 | 3.86 | 4.15 | 4.39 | 4.66 | 3.63 |
-| Model after stage 2 | 1.66 | 2.60 | 3.08 | 3.41 | 3.67 | 3.90 | 4.09 | 4.27 | 3.43 |
+| Baseline | 2.83 | 4.62 | 5.20 | 5.36 | 5.67 | 6.08 | 6.25 | 6.27 | 5.39 |
+| Model after stage 1 | 1.61 | 2.63 | 3.17 | 3.56 | 3.85 | 4.12 | 4.35 | 4.59 | 3.60 |
+| Model after stage 2 | 1.65 | 2.58 | 3.07 | 3.42 | 3.68 | 3.92 | 4.11 | 4.31 | 3.44 |
 
 By level, all windows:
 
-| Level (hPa) | 30 | 50 | 70 | 100 | 125 | 150 | 175 |
-|---|---|---|---|---|---|---|---|
-| Baseline | 7.63 | 3.19 | 7.89 | 3.26 | 6.39 | 3.61 | 4.98 |
-| Model after stage 2 | 3.52 | 3.16 | 3.28 | 3.22 | 3.53 | 3.59 | 3.69 |
+| Level (hPa) | 30 | 50 | 70 | 100 | 125 | 150 | 175 | 200 |
+|---|---|---|---|---|---|---|---|---|
+| Baseline | 7.63 | 3.19 | 7.89 | 3.26 | 6.39 | 3.61 | 4.98 | 3.57 |
+| Model after stage 2 | 3.51 | 3.16 | 3.28 | 3.22 | 3.54 | 3.59 | 3.67 | 3.53 |
 
-- The whole gain is at the extra levels, which end up about as accurate as the FCN3 levels. At 50, 100
-  and 150 hPa the model does not improve on FCN3.
-- Roll-out training (stage 2) matters from window 3 on: 4.66 → 4.27 m/s in window 8, at a cost of
+- The whole gain is at the extra levels, which end up about as accurate as the FCN3 levels. At 50, 100,
+  150 and 200 hPa the model does not improve on FCN3.
+- Roll-out training (stage 2) matters from window 3 on: 4.59 → 4.31 m/s in window 8, at a cost of
   0.04 m/s in window 1.
-- With one FCN3 member the model scores 4.05 (baseline 6.02). With ERA5 instead of FCN3 at the 6-hourly
-  points it scores 2.21, so most of the remaining error is forecast error.
+- On the team's 7 target levels alone the score is 3.43 (baseline 5.61).
+- With one FCN3 member the model scores 4.10 (baseline 5.85). With ERA5 instead of FCN3 at the 6-hourly
+  points it scores 2.10, so most of the remaining error is forecast error.
+
 ### On the team's windows
 
 First window of each init, MSE in m²/s² averaged over u and v (`scripts/evaluate_unet.py`), so the numbers
-sit next to `docs/baselines.md`. Test is January and July 2021 (124 windows).
+sit next to `docs/baselines.md`: the team's 7 target levels, without 200 hPa. Test is January and July 2021
+(124 windows).
 
 | hour \ hPa | 30 | 50 | 70 | 100 | 125 | 150 | 175 | all |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 0.60 | 0.30 | 0.45 | 0.27 | 0.37 | 0.29 | 0.45 | 0.39 |
-| 2 | 1.43 | 0.68 | 1.09 | 0.61 | 0.83 | 0.71 | 1.00 | 0.91 |
-| 3 | 1.99 | 0.98 | 1.55 | 0.88 | 1.19 | 1.03 | 1.40 | 1.29 |
-| 4 | 2.29 | 1.30 | 1.82 | 1.11 | 1.47 | 1.27 | 1.69 | 1.57 |
-| 5 | 2.52 | 1.59 | 2.04 | 1.26 | 1.73 | 1.42 | 1.99 | 1.79 |
-| 6 | 2.90 | 1.88 | 2.33 | 1.48 | 2.09 | 1.67 | 2.47 | 2.12 |
+| 1 | 0.62 | 0.31 | 0.46 | 0.26 | 0.38 | 0.29 | 0.39 | 0.39 |
+| 2 | 1.49 | 0.68 | 1.11 | 0.61 | 0.84 | 0.71 | 0.90 | 0.91 |
+| 3 | 2.07 | 0.98 | 1.56 | 0.87 | 1.20 | 1.03 | 1.31 | 1.29 |
+| 4 | 2.36 | 1.30 | 1.84 | 1.10 | 1.49 | 1.27 | 1.65 | 1.57 |
+| 5 | 2.57 | 1.59 | 2.06 | 1.26 | 1.74 | 1.42 | 1.96 | 1.80 |
+| 6 | 2.92 | 1.88 | 2.35 | 1.48 | 2.12 | 1.67 | 2.39 | 2.12 |
 
 | Mean over hours and levels | Baseline | Model |
 |---|---|---|
-| Test | 4.28 | 1.34 |
+| Test | 4.28 | 1.35 |
 | Validation (2020, days 26–31) | 4.41 | 1.41 |
 
 The baseline column was recomputed from the zarr stores and equals `docs/baselines.md` on both splits, so the
 two data sources agree.
+
 ## Risks
 
-- **The error grows with lead.** It is 1.66 m/s in window 1 and 4.27 m/s in window 8; forecasts longer
+- **The error grows with lead.** It is 1.65 m/s in window 1 and 4.31 m/s in window 8; forecasts longer
   than 48 h are untested.
 - **Error feedback.** A bad state at one window is the input of the next. Stage 2 and the lead channel
   are there to limit this.
@@ -196,4 +201,6 @@ python -m balloon.unet.evaluate --ckpt runs/unet/s2_k8/last.pt --split test
 bash scripts/train_unet.sh unet
 ```
 
-The checkpoint (`runs/unet/s2_k8/last.pt`, 96 MB) is not in git; `runs/` is ignored.
+The checkpoint (96 MB) is not in git; `runs/` is ignored. Download it from
+[Google Drive](https://drive.google.com/file/d/1ln0AzUcK6WXxxrmtkFCEjeo5TI2bIZx5/view?usp=sharing) and save it as
+`runs/unet/s2_k8/last.pt`.

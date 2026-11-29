@@ -27,5 +27,6 @@ NOTE: We can also output an ensemble, getting one prediction per FCN3 input, and
 
 # U-Net wind model
 
-The trained model in `docs/unet.md` keeps the outputs above (hours 1–6, 7 levels, u and v) but uses different
-inputs: the whole field rather than patches, each FCN3 member separately, and 35 channels.
+The trained model in `docs/unet.md` keeps the outputs above (hours 1–6, 7 levels, u and v) and adds 200 hPa as an
+eighth level, 96 outputs per gridpoint. Its inputs differ: the whole field rather than patches, each FCN3 member
+separately, and 35 channels.
